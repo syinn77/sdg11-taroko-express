@@ -35,29 +35,21 @@
       body {
         margin: 0;
         padding: 0;
-        width: 100vw;
-        height: 100vh;
-        height: 100dvh;
-        overflow: hidden;
+        width: 100%;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
         background-color: #9ad7ff;
         user-select: none;
         color: #54351f;
+        scroll-behavior: smooth;
       }
 
-      /* 滿版自適應軟陶繪本風主舞台 (消除黑邊，隨各種寬螢幕自動滿版延伸) */
+      /* 滿版可垂直捲動的軟陶繪本風主舞台 */
       #stage-canvas {
-        width: 100vw;
-        height: 100vh;
-        height: 100dvh;
-        background: linear-gradient(
-          180deg,
-          #96cfff 0%,
-          #cbe8ff 52%,
-          #e5f6ff 78%,
-          #bee8a6 100%
-        );
+        width: 100%;
+        min-height: 100vh;
         position: relative;
-        overflow: hidden;
         display: flex;
         flex-direction: column;
       }
@@ -186,11 +178,21 @@
     </style>
   </head>
   <body>
-    <!-- 1366 × 768 主畫布 -->
-    <div id="stage-canvas">
-      <!-- ==================== 3D 軟陶繪本風背景場景 (滿版延伸不留黑邊) ==================== -->
+    <!-- 滿版固定背景 (隨頁面垂直捲動始終貼合視窗，不留黑邊或空白) -->
+    <div
+      class="fixed inset-0 w-full h-full pointer-events-none z-0"
+      style="
+        background: linear-gradient(
+          180deg,
+          #96cfff 0%,
+          #cbe8ff 52%,
+          #e5f6ff 78%,
+          #bee8a6 100%
+        );
+      "
+    >
       <svg
-        class="absolute inset-0 w-full h-full pointer-events-none z-0"
+        class="w-full h-full"
         viewBox="0 0 1366 768"
         preserveAspectRatio="xMidYMax slice"
         fill="none"
@@ -463,10 +465,13 @@
           <rect x="930" y="741" width="58" height="12" rx="6" />
         </g>
       </svg>
+    </div>
 
-      <!-- ==================== 頂部導覽列 (高度 68px) ==================== -->
+    <!-- 主舞台容器 -->
+    <div id="stage-canvas">
+      <!-- ==================== 頂部導覽列 (自適應換行，避免右側按鈕被裁切) ==================== -->
       <header
-        class="relative z-20 h-[68px] px-7 clay-header flex items-center justify-between flex-shrink-0"
+        class="sticky top-0 z-30 min-h-[68px] py-2.5 px-5 lg:px-8 clay-header flex flex-wrap items-center justify-between gap-2.5 flex-shrink-0"
       >
         <!-- 左側主題標章 (還原封面圖右上角 SDG 11 橘色建築徽章風格) -->
         <div class="flex items-center gap-2.5">
@@ -543,19 +548,16 @@
         </div>
       </header>
 
-      <!-- ==================== 主舞台內容區 (自適應滿版高度) ==================== -->
+      <!-- ==================== 主舞台內容區 (自然垂直流動，支援順暢向下捲動) ==================== -->
       <main
-        class="relative z-10 flex-1 min-h-0 w-full max-w-[1460px] mx-auto px-6 lg:px-10 py-3 flex flex-col justify-between overflow-hidden"
+        class="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-5 lg:px-10 py-4 flex flex-col gap-5"
       >
         <!-- =============================================================== -->
         <!-- STAGE 01: 一趟未能平安抵達的旅程 (事件還原) -->
         <!-- =============================================================== -->
-        <section
-          id="stage-1"
-          class="stage-view h-full min-h-0 flex flex-col justify-between gap-2.5"
-        >
+        <section id="stage-1" class="stage-view flex flex-col gap-4">
           <!-- 頂部雲朵造型標題與事件摘要氣泡 -->
-          <div class="flex items-center justify-between gap-4 flex-shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-4">
             <!-- 雲朵造型亮橘橫幅 + 左上黃色放射線 (還原圖1標題造型) -->
             <div class="cloud-banner-wrap flex-shrink-0 pl-2">
               <!-- 左上三道黃色放射線 -->
@@ -635,18 +637,18 @@
 
           <!-- 中央互動 3D 軟陶插畫舞台 -->
           <div
-            class="story-card rounded-[32px] p-4 flex-1 min-h-0 flex items-center justify-between gap-7"
+            class="story-card rounded-[32px] p-5 flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-8"
           >
             <!-- 左側動態 3D 軟陶 SVG 場景 -->
             <div
               id="s1-scene-box"
-              class="w-[46%] max-w-[640px] h-full bg-[#FFFDF9] rounded-[24px] border-[3px] border-[#F4DEC0] shadow-inner flex items-center justify-center p-2 overflow-hidden flex-shrink-0"
+              class="w-full lg:w-[46%] max-w-[640px] h-[250px] sm:h-[270px] bg-[#FFFDF9] rounded-[24px] border-[3px] border-[#F4DEC0] shadow-inner flex items-center justify-center p-2 overflow-hidden flex-shrink-0"
             >
               <!-- 由 JS 注入對應 3D 軟陶 SVG -->
             </div>
 
             <!-- 右側情境說明面板 -->
-            <div class="flex-1 pr-3 space-y-3 lg:space-y-4">
+            <div class="flex-1 w-full pr-2 space-y-3.5">
               <span
                 id="s1-step-badge"
                 class="floating-pill inline-block px-4 py-1.5 rounded-full text-base font-black bg-[#FF9824] text-white"
@@ -676,13 +678,11 @@
           </div>
 
           <!-- 底部 3 張可點擊軟陶階段卡片 -->
-          <div
-            class="grid grid-cols-3 gap-4 h-[136px] lg:h-[146px] flex-shrink-0"
-          >
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <button
               onclick="selectS1Step(0)"
               id="s1-card-0"
-              class="story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 transition transform scale-[1.02]"
+              class="story-card rounded-3xl px-4 py-4 min-h-[124px] text-left flex items-center gap-3.5 transition transform scale-[1.02]"
             >
               <div
                 class="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#FFB02E] to-[#F5820D] text-white flex items-center justify-center text-2xl font-black flex-shrink-0 border-[3px] border-white shadow"
@@ -704,7 +704,7 @@
             <button
               onclick="selectS1Step(1)"
               id="s1-card-1"
-              class="story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 transition"
+              class="story-card rounded-3xl px-4 py-4 min-h-[124px] text-left flex items-center gap-3.5 transition"
             >
               <div
                 class="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#A97DF5] to-[#845EF7] text-white flex items-center justify-center text-2xl font-black flex-shrink-0 border-[3px] border-white shadow"
@@ -726,7 +726,7 @@
             <button
               onclick="selectS1Step(2)"
               id="s1-card-2"
-              class="story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 transition"
+              class="story-card rounded-3xl px-4 py-4 min-h-[124px] text-left flex items-center gap-3.5 transition"
             >
               <div
                 class="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#FF758F] to-[#F03E3E] text-white flex items-center justify-center text-2xl font-black flex-shrink-0 border-[3px] border-white shadow"
@@ -750,12 +750,9 @@
         <!-- =============================================================== -->
         <!-- STAGE 02: 事故不只是意外：瑞士乳酪模型 (合併原因 + 安全升級) -->
         <!-- =============================================================== -->
-        <section
-          id="stage-2"
-          class="stage-view hidden h-full min-h-0 flex flex-col justify-between gap-2"
-        >
+        <section id="stage-2" class="stage-view hidden flex flex-col gap-4">
           <!-- 標題與控制列 -->
-          <div class="flex items-center justify-between gap-3 flex-shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="cloud-banner-wrap flex-shrink-0 pl-1">
               <svg
                 class="w-8 h-8 -mr-2 -mt-5 z-20"
@@ -839,7 +836,7 @@
 
           <!-- 上半部：3D 軟陶瑞士乳酪互動視覺模擬器 -->
           <div
-            class="story-card rounded-[32px] px-5 py-2 flex-1 min-h-[195px] flex items-center justify-between gap-4"
+            class="story-card rounded-[32px] px-5 py-3 h-[235px] flex items-center justify-between gap-4"
           >
             <svg
               id="cheese-stage-svg"
@@ -1288,15 +1285,15 @@
             </svg>
           </div>
 
-          <!-- 下半部：4 張「漏洞 ↔ 升級」軟陶懸浮標籤卡片 -->
+          <!-- 下半部：4 張「漏洞 ↔ 升級」軟陶懸浮標籤卡片 (自然高度完整呈現，不被裁切) -->
           <div
-            class="grid grid-cols-4 gap-4 h-[238px] lg:h-[256px] pt-3.5 flex-shrink-0"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-4"
           >
             <!-- 卡片 0：人員與科技防護 -->
             <div
               onclick="toggleLayer(0)"
               id="lcard-0"
-              class="story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition"
+              class="story-card relative rounded-[26px] px-4 pt-7 pb-4 h-auto min-h-[215px] cursor-pointer flex flex-col justify-between gap-3 hover:scale-[1.02] transition"
             >
               <!-- 頂部懸浮膠囊標籤 -->
               <div
@@ -1332,7 +1329,7 @@
             <div
               onclick="toggleLayer(1)"
               id="lcard-1"
-              class="story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition"
+              class="story-card relative rounded-[26px] px-4 pt-7 pb-4 h-auto min-h-[215px] cursor-pointer flex flex-col justify-between gap-3 hover:scale-[1.02] transition"
             >
               <div
                 class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap"
@@ -1367,7 +1364,7 @@
             <div
               onclick="toggleLayer(2)"
               id="lcard-2"
-              class="story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition"
+              class="story-card relative rounded-[26px] px-4 pt-7 pb-4 h-auto min-h-[215px] cursor-pointer flex flex-col justify-between gap-3 hover:scale-[1.02] transition"
             >
               <div
                 class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap"
@@ -1402,7 +1399,7 @@
             <div
               onclick="toggleLayer(3)"
               id="lcard-3"
-              class="story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition"
+              class="story-card relative rounded-[26px] px-4 pt-7 pb-4 h-auto min-h-[215px] cursor-pointer flex flex-col justify-between gap-3 hover:scale-[1.02] transition"
             >
               <div
                 class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap"
@@ -1438,12 +1435,9 @@
         <!-- =============================================================== -->
         <!-- STAGE 03: 從安全出發，實踐 SDG 11.2 (4大指標翻牌 + 學習認證) -->
         <!-- =============================================================== -->
-        <section
-          id="stage-3"
-          class="stage-view hidden h-full min-h-0 flex flex-col justify-between gap-2.5"
-        >
+        <section id="stage-3" class="stage-view hidden flex flex-col gap-4">
           <!-- 標題與 SDG 11.2 目標宣言 -->
-          <div class="flex items-center justify-between gap-4 flex-shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="cloud-banner-wrap flex-shrink-0 pl-2">
               <svg
                 class="w-9 h-9 -mr-2 -mt-6 z-20"
@@ -1521,11 +1515,13 @@
             </div>
           </div>
 
-          <!-- 中央 4 張互動 3D 翻翻卡 (彈性撐滿剩餘高度，適應各種螢幕比例) -->
-          <div class="grid grid-cols-4 gap-5 flex-1 min-h-0 pt-4 pb-1">
+          <!-- 中央 4 張互動 3D 翻翻卡 -->
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-4 pb-1"
+          >
             <!-- 翻牌 0：安全性 (天空藍膠囊，呼應圖2右上「安全性」) -->
             <div
-              class="flip-perspective cursor-pointer h-full"
+              class="flip-perspective cursor-pointer h-[320px]"
               onclick="flipPillarCard(0)"
             >
               <div id="flip-inner-0" class="flip-inner">
@@ -1614,7 +1610,7 @@
 
             <!-- 翻牌 1：可負擔性 (暖陽金橘膠囊) -->
             <div
-              class="flip-perspective cursor-pointer h-full"
+              class="flip-perspective cursor-pointer h-[320px]"
               onclick="flipPillarCard(1)"
             >
               <div id="flip-inner-1" class="flip-inner">
@@ -1723,7 +1719,7 @@
 
             <!-- 翻牌 2：可及性 (珊瑚粉紅膠囊，呼應圖2左上「包容性」) -->
             <div
-              class="flip-perspective cursor-pointer h-full"
+              class="flip-perspective cursor-pointer h-[320px]"
               onclick="flipPillarCard(2)"
             >
               <div id="flip-inner-2" class="flip-inner">
@@ -1806,7 +1802,7 @@
 
             <!-- 翻牌 3：永續性 (嫩葉綠膠囊，呼應圖2右下「永續性」) -->
             <div
-              class="flip-perspective cursor-pointer h-full"
+              class="flip-perspective cursor-pointer h-[320px]"
               onclick="flipPillarCard(3)"
             >
               <div id="flip-inner-3" class="flip-inner">
@@ -1891,7 +1887,7 @@
           <!-- 底部學習認證橫幅 -->
           <div
             id="s3-footer-banner"
-            class="story-card rounded-3xl px-6 py-2.5 flex items-center justify-between h-[76px] flex-shrink-0"
+            class="story-card rounded-3xl px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 min-h-[76px]"
           >
             <div class="flex items-center gap-3.5">
               <span
@@ -1926,9 +1922,9 @@
         </section>
       </main>
 
-      <!-- ==================== 底部上下關切換列 (高度 68px) ==================== -->
+      <!-- ==================== 底部上下關切換列 ==================== -->
       <footer
-        class="relative z-20 h-[68px] px-10 flex items-center justify-between flex-shrink-0"
+        class="relative z-20 min-h-[72px] py-3 px-6 lg:px-10 flex items-center justify-between flex-shrink-0"
       >
         <button
           onclick="prevStage()"
@@ -1985,6 +1981,9 @@
           .querySelectorAll(".stage-view")
           .forEach((el) => el.classList.add("hidden"));
         document.getElementById(`stage-${num}`).classList.remove("hidden");
+
+        // 切換關卡時自動平滑捲動回到頁面最上方
+        window.scrollTo({ top: 0, behavior: "smooth" });
 
         for (let i = 1; i <= 3; i++) {
           const tab = document.getElementById(`tab-${i}`);
@@ -2219,10 +2218,10 @@
         for (let i = 0; i < 3; i++) {
           const card = document.getElementById(`s1-card-${i}`);
           if (i === idx) {
-            card.className = `story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 transition transform ${s1Steps[i].activeStyle}`;
+            card.className = `story-card rounded-3xl px-4 py-4 min-h-[124px] text-left flex items-center gap-3.5 transition transform ${s1Steps[i].activeStyle}`;
           } else {
             card.className =
-              "story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 opacity-80 hover:opacity-100 transition";
+              "story-card rounded-3xl px-4 py-4 min-h-[124px] text-left flex items-center gap-3.5 opacity-80 hover:opacity-100 transition";
           }
         }
       }
@@ -2291,7 +2290,7 @@
             holeEl.classList.add("hidden");
             shieldEl.classList.remove("hidden");
             cardEl.className =
-              "story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between ring-4 ring-[#74D647] hover:scale-[1.02] transition";
+              "story-card relative rounded-[26px] px-4 pt-7 pb-4 h-auto min-h-[215px] cursor-pointer flex flex-col justify-between gap-3 ring-4 ring-[#74D647] hover:scale-[1.02] transition";
             badgeEl.textContent = "🛡️ 改善對策";
             badgeEl.className =
               "floating-pill inline-flex items-center gap-1.5 px-4 py-1 rounded-full text-sm font-black bg-gradient-to-b from-[#74D647] to-[#4CA626] text-white";
@@ -2303,7 +2302,7 @@
             holeEl.classList.remove("hidden");
             shieldEl.classList.add("hidden");
             cardEl.className =
-              "story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition";
+              "story-card relative rounded-[26px] px-4 pt-7 pb-4 h-auto min-h-[215px] cursor-pointer flex flex-col justify-between gap-3 hover:scale-[1.02] transition";
             badgeEl.textContent = "⚠️ 過去漏洞";
             badgeEl.className =
               "floating-pill inline-flex items-center gap-1.5 px-4 py-1 rounded-full text-sm font-black bg-gradient-to-b from-[#FF7575] to-[#E03131] text-white";
@@ -2360,7 +2359,7 @@
         if (count === 4) {
           const banner = document.getElementById("s3-footer-banner");
           banner.className =
-            "story-card rounded-3xl px-6 py-2.5 flex items-center justify-between ring-4 ring-[#74D647] h-[76px] flex-shrink-0";
+            "story-card rounded-3xl px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 ring-4 ring-[#74D647] min-h-[76px]";
           document.getElementById("s3-badge-icon").textContent = "🎉";
           document.getElementById("s3-badge-icon").className =
             "w-12 h-12 rounded-full bg-gradient-to-b from-[#74D647] to-[#4CA626] text-white flex items-center justify-center text-2xl font-black border-[3px] border-white shadow flex-shrink-0";
@@ -2384,7 +2383,7 @@
         }
 
         document.getElementById("s3-footer-banner").className =
-          "story-card rounded-3xl px-6 py-2.5 flex items-center justify-between h-[76px] flex-shrink-0";
+          "story-card rounded-3xl px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 min-h-[76px]";
         document.getElementById("s3-badge-icon").textContent = "🔍";
         document.getElementById("s3-badge-icon").className =
           "w-12 h-12 rounded-full bg-gradient-to-b from-[#FFD43B] to-[#F59F00] text-white flex items-center justify-center text-2xl font-black border-[3px] border-white shadow flex-shrink-0";
