@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>從太魯閣號事件認識大眾運輸安全 × SDG 11.2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FFF8EB',
+                        espresso: '#54351F',
+                        clayOrange: '#FF851B',
+                        sdgGold: '#FD9D24',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #2B1E16;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            color: #54351F;
+        }
+
+        /* 1366 x 768 固定 16:9 軟陶繪本風舞台畫布 */
+        #stage-canvas {
+            width: 1366px;
+            height: 768px;
+            background: linear-gradient(180deg, #96CFFF 0%, #CBE8FF 52%, #E5F6FF 78%, #BEE8A6 100%);
+            position: relative;
+            overflow: hidden;
+            transform-origin: center center;
+            box-shadow: 0 28px 65px rgba(25, 15, 8, 0.65);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 軟陶浮雕頂部導覽列 */
+        .clay-header {
+            background: rgba(255, 250, 240, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 4px solid #FFFFFF;
+            box-shadow: 0 6px 18px rgba(139, 90, 43, 0.12);
+        }
+
+        /* 蓬鬆雲朵造型亮橘標題橫幅 (還原參考圖雲朵外框 + 3D立體白字) */
+        .cloud-banner-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 8px 14px rgba(194, 89, 14, 0.28));
+        }
+
+        .clay-title-text {
+            color: #FFFFFF;
+            text-shadow: 
+                0 3px 0 #D96508,
+                0 5px 10px rgba(124, 45, 18, 0.35);
+            letter-spacing: 0.04em;
+        }
+
+        /* 奶油雙層邊框軟陶卡片 (還原圖2溫暖米白卡片 + 內外雙圈立體陰影) */
+        .story-card {
+            background: linear-gradient(180deg, #FFFDF8 0%, #FFF6E5 100%);
+            border: 4px solid #FFFFFF;
+            box-shadow: 
+                inset 0 0 0 3px #F4DEC0,
+                inset 0 -5px 10px rgba(226, 186, 135, 0.28),
+                0 10px 22px rgba(139, 90, 43, 0.14);
+        }
+
+        /* 軟陶立體按鈕質感 */
+        .clay-btn {
+            border: 3px solid #FFFFFF;
+            box-shadow: 
+                inset 0 -3px 0 rgba(0, 0, 0, 0.14),
+                inset 0 3px 4px rgba(255, 255, 255, 0.45),
+                0 6px 14px rgba(120, 72, 28, 0.18);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .clay-btn:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+        }
+        .clay-btn:active:not(:disabled) {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        /* 卡片頂部懸浮膠囊標籤 (還原圖2「包容性 / 安全性 / 韌性 / 永續性」膠囊) */
+        .floating-pill {
+            border: 3.5px solid #FFFFFF;
+            box-shadow: 
+                inset 0 -3px 0 rgba(0, 0, 0, 0.12),
+                inset 0 3px 4px rgba(255, 255, 255, 0.45),
+                0 5px 12px rgba(100, 60, 20, 0.18);
+        }
+
+        /* 暖黃螢光重點標記 (還原圖2「包容性、安全性」暖黃圓角底色) */
+        .highlight-pill {
+            background-color: #FFE484;
+            color: #6B3E11;
+            padding: 1px 10px;
+            border-radius: 9999px;
+            box-shadow: inset 0 -2px 0 rgba(234, 179, 8, 0.35);
+            display: inline-block;
+        }
+
+        /* 3D 翻轉卡片容器 */
+        .flip-perspective {
+            perspective: 1100px;
+        }
+        .flip-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .flip-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .flip-back {
+            transform: rotateY(180deg);
+        }
+
+        /* 光束動畫 */
+        @keyframes shootBeam {
+            0% { stroke-dashoffset: 680; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .beam-anim {
+            stroke-dasharray: 680;
+            animation: shootBeam 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 漂浮雲朵 */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .cloud-float {
+            animation: floatSlow 4.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1366 × 768 主畫布 -->
+    <div id="stage-canvas">
+        
+        <!-- ==================== 3D 軟陶繪本風背景場景 (天空、微笑雲朵太陽、粉彩小鎮與花叢) ==================== -->
+        <svg class="absolute inset-0 w-full h-full pointer-events-none z-0" viewBox="0 0 1366 768" fill="none">
+            <defs>
+                <!-- 3D 雲朵漸層與陰影 -->
+                <radialGradient id="clayCloudGrad" cx="40%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#FFFFFF"/>
+                    <stop offset="75%" stop-color="#F7FBFF"/>
+                    <stop offset="100%" stop-color="#DCEEFF"/>
+                </radialGradient>
+                <filter id="softClayShadow" x="-15%" y="-15%" width="130%" height="135%">
+                    <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#5B89B8" flood-opacity="0.22"/>
+                </filter>
+                <!-- 暖陽漸層 -->
+                <radialGradient id="sunClayGrad" cx="35%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#FFF078"/>
+                    <stop offset="65%" stop-color="#FFD43B"/>
+                    <stop offset="100%" stop-color="#F59F00"/>
+                </radialGradient>
+                <!-- 遠景粉彩建築漸層 -->
+                <linearGradient id="bldgPeach" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#FCE4D2"/>
+                    <stop offset="100%" stop-color="#F3CBB0"/>
+                </linearGradient>
+                <linearGradient id="bldgCream" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#FFF2D6"/>
+                    <stop offset="100%" stop-color="#EED5AE"/>
+                </linearGradient>
+                <!-- 軟陶草叢漸層 -->
+                <radialGradient id="bushGreenLight" cx="40%" cy="25%" r="75%">
+                    <stop offset="0%" stop-color="#B7EC72"/>
+                    <stop offset="65%" stop-color="#85CE46"/>
+                    <stop offset="100%" stop-color="#5EA629"/>
+                </radialGradient>
+                <radialGradient id="bushGreenDeep" cx="45%" cy="30%" r="75%">
+                    <stop offset="0%" stop-color="#9BE058"/>
+                    <stop offset="70%" stop-color="#6BB834"/>
+                    <stop offset="100%" stop-color="#4A8E1E"/>
+                </radialGradient>
+            </defs>
+
+            <!-- 左上微笑軟陶雲朵 (還原封面圖左上角雲朵) -->
+            <g class="cloud-float" filter="url(#softClayShadow)" transform="translate(48, 86)">
+                <circle cx="34" cy="44" r="26" fill="url(#clayCloudGrad)"/>
+                <circle cx="68" cy="30" r="34" fill="url(#clayCloudGrad)"/>
+                <circle cx="106" cy="40" r="28" fill="url(#clayCloudGrad)"/>
+                <rect x="26" y="34" width="88" height="36" rx="18" fill="url(#clayCloudGrad)"/>
+                <!-- 可愛小表情 -->
+                <circle cx="58" cy="44" r="2.8" fill="#6D4C3D"/>
+                <circle cx="80" cy="44" r="2.8" fill="#6D4C3D"/>
+                <path d="M65 46 Q69 51 73 46" stroke="#6D4C3D" stroke-width="2.5" stroke-linecap="round"/>
+                <ellipse cx="51" cy="49" rx="4.5" ry="2.5" fill="#FF9E9E" opacity="0.75"/>
+                <ellipse cx="87" cy="49" rx="4.5" ry="2.5" fill="#FF9E9E" opacity="0.75"/>
+            </g>
+
+            <!-- 右上微笑暖陽 (還原封面圖右上角太陽) -->
+            <g class="cloud-float" style="animation-delay: 1.4s;" filter="url(#softClayShadow)" transform="translate(1235, 86)">
+                <!-- 光芒膠囊 -->
+                <g fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5">
+                    <rect x="36" y="-4" width="8" height="16" rx="4"/>
+                    <rect x="36" y="68" width="8" height="16" rx="4"/>
+                    <rect x="-4" y="36" width="16" height="8" rx="4"/>
+                    <rect x="68" y="36" width="16" height="8" rx="4"/>
+                    <rect x="8" y="8" width="8" height="15" rx="4" transform="rotate(-45 12 15)"/>
+                    <rect x="64" y="64" width="8" height="15" rx="4" transform="rotate(-45 68 71)"/>
+                    <rect x="64" y="8" width="8" height="15" rx="4" transform="rotate(45 68 15)"/>
+                    <rect x="8" y="64" width="8" height="15" rx="4" transform="rotate(45 12 71)"/>
+                </g>
+                <circle cx="40" cy="40" r="26" fill="url(#sunClayGrad)"/>
+                <circle cx="32" cy="38" r="2.6" fill="#6D4C3D"/>
+                <circle cx="48" cy="38" r="2.6" fill="#6D4C3D"/>
+                <path d="M37 41 Q40 45 43 41" stroke="#6D4C3D" stroke-width="2.3" stroke-linecap="round"/>
+                <ellipse cx="27" cy="42" rx="4" ry="2.2" fill="#FF8787" opacity="0.7"/>
+                <ellipse cx="53" cy="42" rx="4" ry="2.2" fill="#FF8787" opacity="0.7"/>
+            </g>
+
+            <!-- 遠景粉彩小鎮建築群 -->
+            <g opacity="0.88">
+                <!-- 左側建築與屋頂綠化 -->
+                <rect x="35" y="540" width="115" height="170" rx="14" fill="url(#bldgPeach)"/>
+                <rect x="48" y="528" width="90" height="18" rx="9" fill="#A9E34B"/>
+                <rect x="55" y="562" width="22" height="26" rx="5" fill="#B5D8F8"/>
+                <rect x="92" y="562" width="22" height="26" rx="5" fill="#B5D8F8"/>
+                <rect x="55" y="602" width="22" height="26" rx="5" fill="#B5D8F8"/>
+                <rect x="92" y="602" width="22" height="26" rx="5" fill="#B5D8F8"/>
+
+                <!-- 右側建築與咖啡屋頂 -->
+                <rect x="1205" y="535" width="125" height="175" rx="14" fill="url(#bldgCream)"/>
+                <rect x="1200" y="524" width="135" height="18" rx="9" fill="#94D82D"/>
+                <rect x="1225" y="558" width="24" height="28" rx="5" fill="#B5D8F8"/>
+                <rect x="1265" y="558" width="24" height="28" rx="5" fill="#B5D8F8"/>
+            </g>
+
+            <!-- 底部圓潤軟陶綠樹叢與小花 (還原封面圖與圖1底部邊框裝飾) -->
+            <g>
+                <!-- 左下樹叢 -->
+                <circle cx="30" cy="690" r="65" fill="url(#bushGreenLight)"/>
+                <circle cx="105" cy="715" r="55" fill="url(#bushGreenDeep)"/>
+                <circle cx="185" cy="735" r="48" fill="url(#bushGreenLight)"/>
+                <!-- 左下粉色五瓣小花 -->
+                <g transform="translate(46, 682)">
+                    <circle cx="0" cy="-7" r="5" fill="#FFA8C5"/>
+                    <circle cx="7" cy="-2" r="5" fill="#FFA8C5"/>
+                    <circle cx="4" cy="6" r="5" fill="#FFA8C5"/>
+                    <circle cx="-4" cy="6" r="5" fill="#FFA8C5"/>
+                    <circle cx="-7" cy="-2" r="5" fill="#FFA8C5"/>
+                    <circle cx="0" cy="0" r="4" fill="#FFE066"/>
+                </g>
+                <!-- 左下白色小花 -->
+                <g transform="translate(115, 718)">
+                    <circle cx="0" cy="-6" r="4.5" fill="#FFFFFF"/>
+                    <circle cx="6" cy="-2" r="4.5" fill="#FFFFFF"/>
+                    <circle cx="4" cy="5" r="4.5" fill="#FFFFFF"/>
+                    <circle cx="-4" cy="5" r="4.5" fill="#FFFFFF"/>
+                    <circle cx="-6" cy="-2" r="4.5" fill="#FFFFFF"/>
+                    <circle cx="0" cy="0" r="3.5" fill="#FFD43B"/>
+                </g>
+
+                <!-- 右下樹叢 -->
+                <circle cx="1335" cy="688" r="68" fill="url(#bushGreenLight)"/>
+                <circle cx="1255" cy="715" r="56" fill="url(#bushGreenDeep)"/>
+                <circle cx="1175" cy="736" r="46" fill="url(#bushGreenLight)"/>
+                <!-- 右下黃色五瓣小花 -->
+                <g transform="translate(1312, 684)">
+                    <circle cx="0" cy="-7" r="5" fill="#FFE066"/>
+                    <circle cx="7" cy="-2" r="5" fill="#FFE066"/>
+                    <circle cx="4" cy="6" r="5" fill="#FFE066"/>
+                    <circle cx="-4" cy="6" r="5" fill="#FFE066"/>
+                    <circle cx="-7" cy="-2" r="5" fill="#FFE066"/>
+                    <circle cx="0" cy="0" r="4" fill="#FF922B"/>
+                </g>
+                <!-- 右下粉色小花 -->
+                <g transform="translate(1245, 720)">
+                    <circle cx="0" cy="-6" r="4.5" fill="#FFA8C5"/>
+                    <circle cx="6" cy="-2" r="4.5" fill="#FFA8C5"/>
+                    <circle cx="4" cy="5" r="4.5" fill="#FFA8C5"/>
+                    <circle cx="-4" cy="5" r="4.5" fill="#FFA8C5"/>
+                    <circle cx="-6" cy="-2" r="4.5" fill="#FFA8C5"/>
+                    <circle cx="0" cy="0" r="3.5" fill="#FFE066"/>
+                </g>
+            </g>
+
+            <!-- 底部暖色石板道路與白線斑馬線 (呼應封面圖前景街道) -->
+            <rect x="210" y="726" width="946" height="42" rx="18" fill="#B5A49B"/>
+            <rect x="230" y="732" width="906" height="34" rx="14" fill="#C7B8B0"/>
+            <!-- 白色圓角斑馬線條紋 -->
+            <g fill="#FFFFFF" opacity="0.92">
+                <rect x="330" y="741" width="58" height="12" rx="6"/>
+                <rect x="430" y="741" width="58" height="12" rx="6"/>
+                <rect x="530" y="741" width="58" height="12" rx="6"/>
+                <rect x="630" y="741" width="58" height="12" rx="6"/>
+                <rect x="730" y="741" width="58" height="12" rx="6"/>
+                <rect x="830" y="741" width="58" height="12" rx="6"/>
+                <rect x="930" y="741" width="58" height="12" rx="6"/>
+            </g>
+        </svg>
+
+        <!-- ==================== 頂部導覽列 (高度 68px) ==================== -->
+        <header class="relative z-20 h-[68px] px-7 clay-header flex items-center justify-between flex-shrink-0">
+            <!-- 左側主題標章 (還原封面圖右上角 SDG 11 橘色建築徽章風格) -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF922B] to-[#F76707] flex items-center justify-center text-white border-[3px] border-white shadow-md transform -rotate-3 flex-shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="4" width="18" height="13" rx="4" fill="#FFFDF7"/>
+                        <path d="M3 11h18" stroke="#FF851B" stroke-width="2.5"/>
+                        <circle cx="8" cy="14" r="1.5" fill="#FF851B"/>
+                        <circle cx="16" cy="14" r="1.5" fill="#FF851B"/>
+                        <path d="M7 19l-1.5 2M17 19l1.5 2" stroke="#FFFDF7" stroke-width="2.2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-[#FFE484] text-[#6B3E11] font-black text-sm px-3 py-1 rounded-full border-2 border-white shadow-sm whitespace-nowrap">大眾運輸安全 × SDG 11.2</span>
+                    <h1 class="text-[17px] font-black text-[#4E342E] tracking-tight whitespace-nowrap">從太魯閣號事件認識大眾運輸安全</h1>
+                </div>
+            </div>
+
+            <!-- 中央 3 階段導覽膠囊 -->
+            <nav class="flex items-center gap-1.5">
+                <button onclick="switchStage(1)" id="tab-1" class="px-3.5 py-1.5 rounded-full text-[15px] font-black transition flex items-center gap-1 whitespace-nowrap">
+                    <span>01｜事件還原</span>
+                </button>
+                <span class="text-[#C89D7C] font-black text-sm">➔</span>
+                <button onclick="switchStage(2)" id="tab-2" class="px-3.5 py-1.5 rounded-full text-[15px] font-black transition flex items-center gap-1 whitespace-nowrap">
+                    <span>02｜瑞士乳酪與安全升級</span>
+                </button>
+                <span class="text-[#C89D7C] font-black text-sm">➔</span>
+                <button onclick="switchStage(3)" id="tab-3" class="px-3.5 py-1.5 rounded-full text-[15px] font-black transition flex items-center gap-1 whitespace-nowrap">
+                    <span>03｜實踐 SDG 11.2</span>
+                </button>
+            </nav>
+
+            <!-- 右側進度與重置 -->
+            <div class="flex items-center gap-2">
+                <span id="stage-indicator" class="text-sm font-black bg-[#E3F2FD] text-[#1D5B96] border-2 border-white px-3.5 py-1 rounded-full shadow-sm whitespace-nowrap">第 1 / 3 關</span>
+                <button onclick="resetAll()" title="重新開始探究" class="text-sm font-black text-[#6D4C3D] hover:text-[#E8590C] bg-[#FFF4E2] hover:bg-[#FFE8CC] px-3.5 py-1 rounded-full border-2 border-white shadow-sm transition whitespace-nowrap">
+                    ↺ 重置
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== 主舞台內容區 (高度 632px) ==================== -->
+        <main class="relative z-10 flex-1 px-9 py-3 flex flex-col justify-between overflow-hidden">
+
+            <!-- =============================================================== -->
+            <!-- STAGE 01: 一趟未能平安抵達的旅程 (事件還原) -->
+            <!-- =============================================================== -->
+            <section id="stage-1" class="stage-view h-full flex flex-col justify-between">
+                <!-- 頂部雲朵造型標題與事件摘要氣泡 -->
+                <div class="flex items-center justify-between gap-4">
+                    <!-- 雲朵造型亮橘橫幅 + 左上黃色放射線 (還原圖1標題造型) -->
+                    <div class="cloud-banner-wrap flex-shrink-0 pl-2">
+                        <!-- 左上三道黃色放射線 -->
+                        <svg class="w-9 h-9 -mr-2 -mt-6 z-20" viewBox="0 0 40 40" fill="none">
+                            <rect x="22" y="2" width="6" height="15" rx="3" transform="rotate(-18 22 2)" fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5"/>
+                            <rect x="8" y="12" width="6" height="15" rx="3" transform="rotate(-48 8 12)" fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5"/>
+                            <rect x="2" y="26" width="6" height="14" rx="3" transform="rotate(-78 2 26)" fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5"/>
+                        </svg>
+                        <div class="relative px-6 py-2 rounded-full bg-gradient-to-b from-[#FF9824] to-[#F76B08] border-[5px] border-white flex items-center gap-2.5">
+                            <span class="bg-white text-[#F76B08] font-black text-xl px-3 py-0.5 rounded-full shadow-inner">01</span>
+                            <h2 class="text-2xl font-black clay-title-text whitespace-nowrap">一趟未能平安抵達的旅程</h2>
+                        </div>
+                    </div>
+
+                    <!-- 事件摘要奶油對話框 -->
+                    <div class="story-card rounded-3xl px-5 py-2.5 flex items-center gap-3.5 flex-1">
+                        <div class="bg-gradient-to-b from-[#FF6B6B] to-[#E03131] text-white font-black text-center px-3.5 py-1.5 rounded-2xl border-[3px] border-white shadow leading-tight flex-shrink-0">
+                            <div class="text-xs opacity-95">2021</div>
+                            <div class="text-lg">4/2</div>
+                        </div>
+                        <p class="text-[#54351F] font-bold text-[17.5px] leading-snug">
+                            臺鐵太魯閣號 408 次列車於花蓮清水隧道前撞上滑落軌道的工程車出軌，造成 <span class="highlight-pill font-black text-[#C92A2A]">49 人罹難、逾 200 人受傷</span>。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 中央互動 3D 軟陶插畫舞台 -->
+                <div class="story-card rounded-[32px] p-4 my-2 flex-1 flex items-center justify-between gap-7">
+                    <!-- 左側動態 3D 軟陶 SVG 場景 -->
+                    <div id="s1-scene-box" class="w-[600px] h-full bg-[#FFFDF9] rounded-[24px] border-[3px] border-[#F4DEC0] shadow-inner flex items-center justify-center p-2 overflow-hidden flex-shrink-0">
+                        <!-- 由 JS 注入對應 3D 軟陶 SVG -->
+                    </div>
+
+                    <!-- 右側情境說明面板 -->
+                    <div class="flex-1 pr-3 space-y-3.5">
+                        <span id="s1-step-badge" class="floating-pill inline-block px-4 py-1.5 rounded-full text-base font-black bg-[#FF9824] text-white">
+                            步驟 1 / 3｜事件背景
+                        </span>
+                        <h3 id="s1-step-title" class="text-[32px] font-black text-[#4E342E] leading-tight">
+                            清明連假返鄉出遊
+                        </h3>
+                        <p id="s1-step-desc" class="text-[23px] font-bold text-[#6D4C3D] leading-relaxed">
+                            清明連假，旅客搭車自樹林前往臺東。
+                        </p>
+                        <div class="pt-1">
+                            <div class="inline-flex items-center gap-2 bg-[#FFE8A3] text-[#6B3E11] text-base font-black px-4 py-2 rounded-full border-2 border-white shadow-sm">
+                                <span>👆 點擊下方三張階段卡片，逐步還原事件現場</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部 3 張可點擊軟陶階段卡片 -->
+                <div class="grid grid-cols-3 gap-4 h-[142px]">
+                    <button onclick="selectS1Step(0)" id="s1-card-0" class="story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 transition transform scale-[1.02]">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#FFB02E] to-[#F5820D] text-white flex items-center justify-center text-2xl font-black flex-shrink-0 border-[3px] border-white shadow">
+                            🚆
+                        </div>
+                        <div>
+                            <div class="text-sm font-black text-[#D96508] mb-0.5">STEP 01｜背景</div>
+                            <div class="text-[17.5px] font-black text-[#4E342E] leading-snug">清明連假，旅客搭車自樹林前往臺東。</div>
+                        </div>
+                    </button>
+
+                    <button onclick="selectS1Step(1)" id="s1-card-1" class="story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 transition">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#A97DF5] to-[#845EF7] text-white flex items-center justify-center text-2xl font-black flex-shrink-0 border-[3px] border-white shadow">
+                            ⚠️
+                        </div>
+                        <div>
+                            <div class="text-sm font-black text-[#7048E8] mb-0.5">STEP 02｜經過</div>
+                            <div class="text-[17.5px] font-black text-[#4E342E] leading-snug">邊坡工程車滑落軌道，列車煞車不及撞擊出軌。</div>
+                        </div>
+                    </button>
+
+                    <button onclick="selectS1Step(2)" id="s1-card-2" class="story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 transition">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#FF758F] to-[#F03E3E] text-white flex items-center justify-center text-2xl font-black flex-shrink-0 border-[3px] border-white shadow">
+                            ❤️
+                        </div>
+                        <div>
+                            <div class="text-sm font-black text-[#E03131] mb-0.5">STEP 03｜影響</div>
+                            <div class="text-[17.5px] font-black text-[#4E342E] leading-snug">社會重新檢視鐵道、工程與通報安全。</div>
+                        </div>
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- =============================================================== -->
+            <!-- STAGE 02: 事故不只是意外：瑞士乳酪模型 (合併原因 + 安全升級) -->
+            <!-- =============================================================== -->
+            <section id="stage-2" class="stage-view hidden h-full flex flex-col justify-between">
+                <!-- 標題與控制列 -->
+                <div class="flex items-center justify-between gap-3">
+                    <div class="cloud-banner-wrap flex-shrink-0 pl-1">
+                        <svg class="w-8 h-8 -mr-2 -mt-5 z-20" viewBox="0 0 40 40" fill="none">
+                            <rect x="22" y="2" width="6" height="15" rx="3" transform="rotate(-18 22 2)" fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5"/>
+                            <rect x="8" y="12" width="6" height="15" rx="3" transform="rotate(-48 8 12)" fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5"/>
+                            <rect x="2" y="26" width="6" height="14" rx="3" transform="rotate(-78 2 26)" fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5"/>
+                        </svg>
+                        <div class="relative px-5 py-2 rounded-full bg-gradient-to-b from-[#FF9824] to-[#F76B08] border-[5px] border-white flex items-center gap-2.5">
+                            <span class="bg-white text-[#F76B08] font-black text-xl px-2.5 py-0.5 rounded-full shadow-inner">02</span>
+                            <h2 class="text-[22px] font-black clay-title-text whitespace-nowrap">事故不只是意外：瑞士乳酪模型</h2>
+                        </div>
+                    </div>
+
+                    <p class="text-[15.5px] font-bold text-[#54351F] bg-[#FFFDF8]/95 px-3.5 py-1.5 rounded-full border-[3px] border-white shadow-sm leading-snug">
+                        當多層防線同時出現<span class="highlight-pill mx-1">漏洞</span>，風險就會穿透釀成災害；點擊升級<span class="highlight-pill mx-1">防護</span>：
+                    </p>
+
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button onclick="testCheeseBeam()" class="clay-btn px-3.5 py-2 rounded-full bg-gradient-to-b from-[#FF6B6B] to-[#E03131] text-white font-black text-[15px] whitespace-nowrap">
+                            🚨 測試風險穿透
+                        </button>
+                        <button onclick="toggleAllUpgrades()" id="btn-toggle-all" class="clay-btn px-3.5 py-2 rounded-full bg-gradient-to-b from-[#51CF66] to-[#2F9E44] text-white font-black text-[15px] whitespace-nowrap">
+                            ⚡ 一鍵全部升級
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 上半部：3D 軟陶瑞士乳酪互動視覺模擬器 (高度 240px) -->
+                <div class="story-card rounded-[32px] px-5 py-2 my-1.5 h-[240px] flex items-center justify-between gap-4">
+                    <svg id="cheese-stage-svg" class="w-full h-full" viewBox="0 0 1220 220" fill="none">
+                        <defs>
+                            <!-- 3D 軟陶起司片漸層 -->
+                            <linearGradient id="clayCheeseBody" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#FFF078"/>
+                                <stop offset="55%" stop-color="#FFD43B"/>
+                                <stop offset="100%" stop-color="#F59F00"/>
+                            </linearGradient>
+                            <!-- 3D 綠色防護盾牌漸層 -->
+                            <radialGradient id="clayShieldGreen" cx="35%" cy="30%" r="70%">
+                                <stop offset="0%" stop-color="#8CE99A"/>
+                                <stop offset="55%" stop-color="#40C057"/>
+                                <stop offset="100%" stop-color="#2B8A3E"/>
+                            </radialGradient>
+                            <!-- 3D 風險紅牌漸層 -->
+                            <linearGradient id="clayDangerBox" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#FFF5F5"/>
+                                <stop offset="100%" stop-color="#FFE3E3"/>
+                            </linearGradient>
+                            <!-- 3D 列車藍白漸層 -->
+                            <linearGradient id="clayTrainBox" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#FFFFFF"/>
+                                <stop offset="100%" stop-color="#E7F5FF"/>
+                            </linearGradient>
+                            <filter id="cheeseDrop" x="-15%" y="-15%" width="130%" height="135%">
+                                <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#B07219" flood-opacity="0.22"/>
+                            </filter>
+                        </defs>
+
+                        <!-- 柔和天空與草地底色 -->
+                        <rect x="0" y="0" width="1220" height="220" rx="22" fill="#F2F9FF"/>
+                        <rect x="0" y="192" width="1220" height="28" rx="14" fill="#B2F2BB"/>
+                        <!-- 軟陶枕木與鐵軌 -->
+                        <line x1="20" y1="196" x2="1200" y2="196" stroke="#8D7B6F" stroke-width="6" stroke-linecap="round"/>
+                        <line x1="20" y1="203" x2="1200" y2="203" stroke="#B5A49B" stroke-width="3" stroke-linecap="round"/>
+
+                        <!-- 左側：潛在風險來源 -->
+                        <g transform="translate(16, 52)" filter="url(#cheeseDrop)">
+                            <rect x="0" y="0" width="166" height="110" rx="22" fill="url(#clayDangerBox)" stroke="#FF6B6B" stroke-width="4"/>
+                            <rect x="4" y="4" width="158" height="102" rx="18" stroke="#FFFFFF" stroke-width="2.5"/>
+                            <text x="83" y="46" text-anchor="middle" fill="#C92A2A" font-weight="900" font-size="20">⚠️ 軌道風險</text>
+                            <text x="83" y="80" text-anchor="middle" fill="#7F1D1D" font-weight="700" font-size="16">工程車滑落入侵</text>
+                        </g>
+
+                        <!-- 起司防線 0: 人員與科技 (cx=285) -->
+                        <g transform="translate(235, 10)" class="cursor-pointer" onclick="toggleLayer(0)" filter="url(#cheeseDrop)">
+                            <rect x="0" y="0" width="100" height="180" rx="20" fill="url(#clayCheeseBody)" stroke="#FFFFFF" stroke-width="4"/>
+                            <circle cx="24" cy="42" r="8" fill="#E67700" opacity="0.28"/>
+                            <circle cx="76" cy="148" r="9" fill="#E67700" opacity="0.28"/>
+                            <rect x="6" y="10" width="88" height="26" rx="13" fill="#FFF9DB"/>
+                            <text x="50" y="28" text-anchor="middle" fill="#7C4A03" font-weight="900" font-size="15.5">人員與科技</text>
+                            <!-- 漏洞 (y=100, 絕對Y=110) -->
+                            <g id="c-hole-0">
+                                <circle cx="50" cy="100" r="22" fill="#E3F2FD" stroke="#E67700" stroke-width="3.5"/>
+                                <circle cx="50" cy="100" r="17" fill="#D0EBFF"/>
+                            </g>
+                            <!-- 護盾 -->
+                            <g id="c-shield-0" class="hidden">
+                                <circle cx="50" cy="100" r="25" fill="url(#clayShieldGreen)" stroke="#FFFFFF" stroke-width="4"/>
+                                <path d="M39 100 L47 108 L62 92" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </g>
+                        </g>
+
+                        <!-- 起司防線 1: 邊坡設施 (cx=475) -->
+                        <g transform="translate(425, 10)" class="cursor-pointer" onclick="toggleLayer(1)" filter="url(#cheeseDrop)">
+                            <rect x="0" y="0" width="100" height="180" rx="20" fill="url(#clayCheeseBody)" stroke="#FFFFFF" stroke-width="4"/>
+                            <circle cx="74" cy="44" r="8" fill="#E67700" opacity="0.28"/>
+                            <circle cx="26" cy="150" r="8" fill="#E67700" opacity="0.28"/>
+                            <rect x="6" y="10" width="88" height="26" rx="13" fill="#FFF9DB"/>
+                            <text x="50" y="28" text-anchor="middle" fill="#7C4A03" font-weight="900" font-size="15.5">邊坡設施</text>
+                            <g id="c-hole-1">
+                                <circle cx="50" cy="100" r="22" fill="#E3F2FD" stroke="#E67700" stroke-width="3.5"/>
+                                <circle cx="50" cy="100" r="17" fill="#D0EBFF"/>
+                            </g>
+                            <g id="c-shield-1" class="hidden">
+                                <circle cx="50" cy="100" r="25" fill="url(#clayShieldGreen)" stroke="#FFFFFF" stroke-width="4"/>
+                                <path d="M39 100 L47 108 L62 92" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </g>
+                        </g>
+
+                        <!-- 起司防線 2: 工程管理 (cx=665) -->
+                        <g transform="translate(615, 10)" class="cursor-pointer" onclick="toggleLayer(2)" filter="url(#cheeseDrop)">
+                            <rect x="0" y="0" width="100" height="180" rx="20" fill="url(#clayCheeseBody)" stroke="#FFFFFF" stroke-width="4"/>
+                            <circle cx="24" cy="44" r="7" fill="#E67700" opacity="0.28"/>
+                            <circle cx="74" cy="146" r="9" fill="#E67700" opacity="0.28"/>
+                            <rect x="6" y="10" width="88" height="26" rx="13" fill="#FFF9DB"/>
+                            <text x="50" y="28" text-anchor="middle" fill="#7C4A03" font-weight="900" font-size="15.5">工程管理</text>
+                            <g id="c-hole-2">
+                                <circle cx="50" cy="100" r="22" fill="#E3F2FD" stroke="#E67700" stroke-width="3.5"/>
+                                <circle cx="50" cy="100" r="17" fill="#D0EBFF"/>
+                            </g>
+                            <g id="c-shield-2" class="hidden">
+                                <circle cx="50" cy="100" r="25" fill="url(#clayShieldGreen)" stroke="#FFFFFF" stroke-width="4"/>
+                                <path d="M39 100 L47 108 L62 92" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </g>
+                        </g>
+
+                        <!-- 起司防線 3: 緊急通報 (cx=855) -->
+                        <g transform="translate(805, 10)" class="cursor-pointer" onclick="toggleLayer(3)" filter="url(#cheeseDrop)">
+                            <rect x="0" y="0" width="100" height="180" rx="20" fill="url(#clayCheeseBody)" stroke="#FFFFFF" stroke-width="4"/>
+                            <circle cx="74" cy="42" r="8" fill="#E67700" opacity="0.28"/>
+                            <circle cx="26" cy="148" r="8" fill="#E67700" opacity="0.28"/>
+                            <rect x="6" y="10" width="88" height="26" rx="13" fill="#FFF9DB"/>
+                            <text x="50" y="28" text-anchor="middle" fill="#7C4A03" font-weight="900" font-size="15.5">緊急通報</text>
+                            <g id="c-hole-3">
+                                <circle cx="50" cy="100" r="22" fill="#E3F2FD" stroke="#E67700" stroke-width="3.5"/>
+                                <circle cx="50" cy="100" r="17" fill="#D0EBFF"/>
+                            </g>
+                            <g id="c-shield-3" class="hidden">
+                                <circle cx="50" cy="100" r="25" fill="url(#clayShieldGreen)" stroke="#FFFFFF" stroke-width="4"/>
+                                <path d="M39 100 L47 108 L62 92" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </g>
+                        </g>
+
+                        <!-- 右側：載客列車目標 -->
+                        <g transform="translate(1002, 48)" filter="url(#cheeseDrop)">
+                            <rect x="0" y="0" width="202" height="116" rx="24" fill="url(#clayTrainBox)" stroke="#4BA3F2" stroke-width="4"/>
+                            <rect x="4" y="4" width="194" height="108" rx="20" stroke="#FFFFFF" stroke-width="2.5"/>
+                            <path d="M4 64 H198 V74 H4 Z" fill="#FF851B"/>
+                            <text x="101" y="44" text-anchor="middle" fill="#1864AB" font-weight="900" font-size="20">🚆 太魯閣號列車</text>
+                            <text id="train-status-label" x="101" y="98" text-anchor="middle" fill="#E03131" font-weight="900" font-size="16">⚠️ 處於高風險狀態</text>
+                        </g>
+
+                        <!-- 動態風險光束層 -->
+                        <g id="beam-layer"></g>
+                    </svg>
+                </div>
+
+                <!-- 下半部：4 張「漏洞 ↔ 升級」軟陶懸浮標籤卡片 (高度 254px) -->
+                <div class="grid grid-cols-4 gap-4 h-[254px] pt-3.5">
+                    <!-- 卡片 0：人員與科技防護 -->
+                    <div onclick="toggleLayer(0)" id="lcard-0" class="story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition">
+                        <!-- 頂部懸浮膠囊標籤 -->
+                        <div class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                            <span id="lbadge-0" class="floating-pill inline-flex items-center gap-1.5 px-4 py-1 rounded-full text-sm font-black bg-gradient-to-b from-[#FF7575] to-[#E03131] text-white">
+                                ⚠️ 過去漏洞
+                            </span>
+                        </div>
+                        <div>
+                            <div class="font-black text-lg text-[#4E342E] text-center mb-2">1. 人員與科技防護</div>
+                            <p id="ltext-0" class="text-[17.5px] font-bold text-[#6D4C3D] leading-snug text-center">
+                                工程車未依規停放，且缺乏異物偵測。
+                            </p>
+                        </div>
+                        <div id="lbtn-0" class="w-full py-2 rounded-full text-center text-[14.5px] font-black bg-[#FFF0F0] text-[#C92A2A] border-2 border-[#FFC9C9]">
+                            點擊升級為安全防護 ➔
+                        </div>
+                    </div>
+
+                    <!-- 卡片 1：邊坡安全設施 -->
+                    <div onclick="toggleLayer(1)" id="lcard-1" class="story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition">
+                        <div class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                            <span id="lbadge-1" class="floating-pill inline-flex items-center gap-1.5 px-4 py-1 rounded-full text-sm font-black bg-gradient-to-b from-[#FF7575] to-[#E03131] text-white">
+                                ⚠️ 過去漏洞
+                            </span>
+                        </div>
+                        <div>
+                            <div class="font-black text-lg text-[#4E342E] text-center mb-2">2. 邊坡安全設施</div>
+                            <p id="ltext-1" class="text-[17.5px] font-bold text-[#6D4C3D] leading-snug text-center">
+                                邊坡防護不足，無法阻止車輛滑落。
+                            </p>
+                        </div>
+                        <div id="lbtn-1" class="w-full py-2 rounded-full text-center text-[14.5px] font-black bg-[#FFF0F0] text-[#C92A2A] border-2 border-[#FFC9C9]">
+                            點擊升級為安全防護 ➔
+                        </div>
+                    </div>
+
+                    <!-- 卡片 2：工程管理監督 -->
+                    <div onclick="toggleLayer(2)" id="lcard-2" class="story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition">
+                        <div class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                            <span id="lbadge-2" class="floating-pill inline-flex items-center gap-1.5 px-4 py-1 rounded-full text-sm font-black bg-gradient-to-b from-[#FF7575] to-[#E03131] text-white">
+                                ⚠️ 過去漏洞
+                            </span>
+                        </div>
+                        <div>
+                            <div class="font-black text-lg text-[#4E342E] text-center mb-2">3. 工程管理監督</div>
+                            <p id="ltext-2" class="text-[17.5px] font-bold text-[#6D4C3D] leading-snug text-center">
+                                施工監督與風險控管未落實。
+                            </p>
+                        </div>
+                        <div id="lbtn-2" class="w-full py-2 rounded-full text-center text-[14.5px] font-black bg-[#FFF0F0] text-[#C92A2A] border-2 border-[#FFC9C9]">
+                            點擊升級為安全防護 ➔
+                        </div>
+                    </div>
+
+                    <!-- 卡片 3：緊急通報機制 -->
+                    <div onclick="toggleLayer(3)" id="lcard-3" class="story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition">
+                        <div class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                            <span id="lbadge-3" class="floating-pill inline-flex items-center gap-1.5 px-4 py-1 rounded-full text-sm font-black bg-gradient-to-b from-[#FF7575] to-[#E03131] text-white">
+                                ⚠️ 過去漏洞
+                            </span>
+                        </div>
+                        <div>
+                            <div class="font-black text-lg text-[#4E342E] text-center mb-2">4. 緊急通報機制</div>
+                            <p id="ltext-3" class="text-[17.5px] font-bold text-[#6D4C3D] leading-snug text-center">
+                                現場通報延遲，列車無法及時煞停。
+                            </p>
+                        </div>
+                        <div id="lbtn-3" class="w-full py-2 rounded-full text-center text-[14.5px] font-black bg-[#FFF0F0] text-[#C92A2A] border-2 border-[#FFC9C9]">
+                            點擊升級為安全防護 ➔
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- =============================================================== -->
+            <!-- STAGE 03: 從安全出發，實踐 SDG 11.2 (4大指標翻牌 + 學習認證) -->
+            <!-- =============================================================== -->
+            <section id="stage-3" class="stage-view hidden h-full flex flex-col justify-between">
+                <!-- 標題與 SDG 11.2 目標宣言 -->
+                <div class="flex items-center justify-between gap-4">
+                    <div class="cloud-banner-wrap flex-shrink-0 pl-2">
+                        <svg class="w-9 h-9 -mr-2 -mt-6 z-20" viewBox="0 0 40 40" fill="none">
+                            <rect x="22" y="2" width="6" height="15" rx="3" transform="rotate(-18 22 2)" fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5"/>
+                            <rect x="8" y="12" width="6" height="15" rx="3" transform="rotate(-48 8 12)" fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5"/>
+                            <rect x="2" y="26" width="6" height="14" rx="3" transform="rotate(-78 2 26)" fill="#FFD43B" stroke="#FFFFFF" stroke-width="1.5"/>
+                        </svg>
+                        <div class="relative px-6 py-2 rounded-full bg-gradient-to-b from-[#FF9824] to-[#F76B08] border-[5px] border-white flex items-center gap-2.5">
+                            <span class="bg-white text-[#F76B08] font-black text-xl px-3 py-0.5 rounded-full shadow-inner">03</span>
+                            <h2 class="text-2xl font-black clay-title-text whitespace-nowrap">從安全出發，實踐 SDG 11.2</h2>
+                        </div>
+                    </div>
+
+                    <div class="story-card rounded-3xl px-5 py-2.5 flex items-center gap-3.5 flex-1">
+                        <!-- 還原封面圖橘色圓角 11 標章 -->
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#FF9E2C] to-[#F76B08] text-white flex flex-col items-center justify-center flex-shrink-0 font-black border-[3px] border-white shadow">
+                            <span class="text-base leading-none">11.2</span>
+                            <span class="text-[10px] tracking-wider">SDG</span>
+                        </div>
+                        <p class="text-[#54351F] font-black text-lg leading-snug">
+                            目標在 <span class="text-[#E8590C]">2030 年前</span>，為所有人提供 <span class="highlight-pill">安全</span>、<span class="highlight-pill">可負擔</span>、<span class="highlight-pill">可及</span> 且 <span class="highlight-pill">永續</span> 的運輸系統。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 中央 4 張互動 3D 翻翻卡 (還原圖2四格插畫卡片 + 頂部彩色膠囊標籤) -->
+                <div class="grid grid-cols-4 gap-5 h-[366px] pt-4 pb-1">
+                    <!-- 翻牌 0：安全性 (天空藍膠囊，呼應圖2右上「安全性」) -->
+                    <div class="flip-perspective cursor-pointer h-full" onclick="flipPillarCard(0)">
+                        <div id="flip-inner-0" class="flip-inner">
+                            <!-- 正面 -->
+                            <div class="flip-face story-card rounded-[30px] px-4 pt-8 pb-4 flex flex-col items-center justify-between text-center">
+                                <!-- 頂部懸浮天空藍膠囊 -->
+                                <div class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                                    <span class="floating-pill inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full text-base font-black bg-gradient-to-b from-[#5BB4FF] to-[#2B8AE8] text-white">
+                                        🛡️ 指標 01｜安全性
+                                    </span>
+                                </div>
+                                <!-- 3D 軟陶盾牌列車插畫 -->
+                                <div class="w-full h-[160px] rounded-2xl bg-gradient-to-b from-[#E7F5FF] to-[#D0EBFF] border-2 border-[#FFFFFF] flex items-center justify-center shadow-inner">
+                                    <svg class="w-32 h-32" viewBox="0 0 140 140" fill="none">
+                                        <circle cx="70" cy="70" r="56" fill="#FFFFFF" opacity="0.7"/>
+                                        <!-- 軟陶藍盾牌 -->
+                                        <path d="M70 22 L110 38 V68 C110 95 92 112 70 120 C48 112 30 95 30 68 V38 L70 22 Z" fill="#4BA3F2" stroke="#FFFFFF" stroke-width="5"/>
+                                        <path d="M53 70 L65 82 L89 58" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <!-- 黃色小星芒 -->
+                                        <circle cx="114" cy="28" r="5" fill="#FFD43B"/>
+                                        <circle cx="26" cy="102" r="4" fill="#FFD43B"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-[25px] font-black text-[#4E342E] leading-tight">守護每次平安出行</h3>
+                                    <p class="text-[14.5px] font-black text-[#2B8AE8] mt-1.5 bg-[#E7F5FF] px-3.5 py-1 rounded-full inline-block">點擊翻牌查看內涵 ↻</p>
+                                </div>
+                            </div>
+                            <!-- 背面 -->
+                            <div class="flip-face flip-back rounded-[30px] p-6 flex flex-col items-center justify-between text-center bg-gradient-to-b from-[#5BB4FF] to-[#2B8AE8] text-white border-[4px] border-white shadow-xl">
+                                <span class="bg-white/25 text-white font-black text-[15px] px-4 py-1.5 rounded-full border border-white/50">🛡️ 安全性 Safety</span>
+                                <p class="text-[23px] font-black leading-relaxed drop-shadow-sm">
+                                    強化設施與管理，守護每次出行。
+                                </p>
+                                <span class="text-sm font-black bg-white text-[#1C7ED6] px-4 py-1.5 rounded-full shadow">✓ 已完成探索</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 翻牌 1：可負擔性 (暖陽金橘膠囊) -->
+                    <div class="flip-perspective cursor-pointer h-full" onclick="flipPillarCard(1)">
+                        <div id="flip-inner-1" class="flip-inner">
+                            <div class="flip-face story-card rounded-[30px] px-4 pt-8 pb-4 flex flex-col items-center justify-between text-center">
+                                <div class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                                    <span class="floating-pill inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full text-base font-black bg-gradient-to-b from-[#FFB838] to-[#F5820D] text-white">
+                                        💰 指標 02｜可負擔性
+                                    </span>
+                                </div>
+                                <!-- 3D 軟陶車票與金幣插畫 -->
+                                <div class="w-full h-[160px] rounded-2xl bg-gradient-to-b from-[#FFF9DB] to-[#FFE8A3] border-2 border-[#FFFFFF] flex items-center justify-center shadow-inner">
+                                    <svg class="w-32 h-32" viewBox="0 0 140 140" fill="none">
+                                        <circle cx="70" cy="70" r="56" fill="#FFFFFF" opacity="0.75"/>
+                                        <!-- 軟陶車票 -->
+                                        <rect x="24" y="46" width="76" height="48" rx="12" transform="rotate(-10 24 46)" fill="#FF922B" stroke="#FFFFFF" stroke-width="4"/>
+                                        <line x1="68" y1="42" x2="75" y2="82" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="5 5"/>
+                                        <!-- 微笑金幣 -->
+                                        <circle cx="96" cy="84" r="24" fill="#FFD43B" stroke="#FFFFFF" stroke-width="4"/>
+                                        <text x="96" y="92" text-anchor="middle" fill="#B06500" font-weight="900" font-size="22">$</text>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-[25px] font-black text-[#4E342E] leading-tight">合理票價輕鬆搭乘</h3>
+                                    <p class="text-[14.5px] font-black text-[#D96508] mt-1.5 bg-[#FFF3BF] px-3.5 py-1 rounded-full inline-block">點擊翻牌查看內涵 ↻</p>
+                                </div>
+                            </div>
+                            <div class="flip-face flip-back rounded-[30px] p-6 flex flex-col items-center justify-between text-center bg-gradient-to-b from-[#FFB838] to-[#F5820D] text-white border-[4px] border-white shadow-xl">
+                                <span class="bg-white/25 text-white font-black text-[15px] px-4 py-1.5 rounded-full border border-white/50">💰 可負擔性 Affordability</span>
+                                <p class="text-[23px] font-black leading-relaxed drop-shadow-sm">
+                                    提供合理票價，讓大眾都能輕鬆搭乘。
+                                </p>
+                                <span class="text-sm font-black bg-white text-[#D96508] px-4 py-1.5 rounded-full shadow">✓ 已完成探索</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 翻牌 2：可及性 (珊瑚粉紅膠囊，呼應圖2左上「包容性」) -->
+                    <div class="flip-perspective cursor-pointer h-full" onclick="flipPillarCard(2)">
+                        <div id="flip-inner-2" class="flip-inner">
+                            <div class="flip-face story-card rounded-[30px] px-4 pt-8 pb-4 flex flex-col items-center justify-between text-center">
+                                <div class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                                    <span class="floating-pill inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full text-base font-black bg-gradient-to-b from-[#FF7878] to-[#E84855] text-white">
+                                        ♿ 指標 03｜可及性
+                                    </span>
+                                </div>
+                                <!-- 3D 軟陶無障礙友善標章插畫 -->
+                                <div class="w-full h-[160px] rounded-2xl bg-gradient-to-b from-[#FFF0F3] to-[#FFD6DF] border-2 border-[#FFFFFF] flex items-center justify-center shadow-inner">
+                                    <svg class="w-32 h-32" viewBox="0 0 140 140" fill="none">
+                                        <circle cx="70" cy="70" r="56" fill="#FFFFFF" opacity="0.75"/>
+                                        <!-- 軟陶愛心圓環 -->
+                                        <circle cx="70" cy="70" r="40" fill="#FF6B81" stroke="#FFFFFF" stroke-width="5"/>
+                                        <path d="M70 92 C70 92 44 75 44 59 C44 50 51 44 59 44 C64 44 68 47 70 50 C72 47 76 44 81 44 C89 44 96 50 96 59 C96 75 70 92 70 92 Z" fill="#FFFFFF"/>
+                                        <circle cx="110" cy="34" r="5" fill="#FFD43B"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-[25px] font-black text-[#4E342E] leading-tight">無障礙友善全族群</h3>
+                                    <p class="text-[14.5px] font-black text-[#E03131] mt-1.5 bg-[#FFE3E8] px-3.5 py-1 rounded-full inline-block">點擊翻牌查看內涵 ↻</p>
+                                </div>
+                            </div>
+                            <div class="flip-face flip-back rounded-[30px] p-6 flex flex-col items-center justify-between text-center bg-gradient-to-b from-[#FF7878] to-[#E84855] text-white border-[4px] border-white shadow-xl">
+                                <span class="bg-white/25 text-white font-black text-[15px] px-4 py-1.5 rounded-full border border-white/50">♿ 可及性 Accessibility</span>
+                                <p class="text-[23px] font-black leading-relaxed drop-shadow-sm">
+                                    打造無障礙環境，照顧弱勢族群需求。
+                                </p>
+                                <span class="text-sm font-black bg-white text-[#C92A2A] px-4 py-1.5 rounded-full shadow">✓ 已完成探索</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 翻牌 3：永續性 (嫩葉綠膠囊，呼應圖2右下「永續性」) -->
+                    <div class="flip-perspective cursor-pointer h-full" onclick="flipPillarCard(3)">
+                        <div id="flip-inner-3" class="flip-inner">
+                            <div class="flip-face story-card rounded-[30px] px-4 pt-8 pb-4 flex flex-col items-center justify-between text-center">
+                                <div class="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                                    <span class="floating-pill inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full text-base font-black bg-gradient-to-b from-[#74D647] to-[#4CA626] text-white">
+                                        🌱 指標 04｜永續性
+                                    </span>
+                                </div>
+                                <!-- 3D 軟陶綠葉與低碳巴士插畫 -->
+                                <div class="w-full h-[160px] rounded-2xl bg-gradient-to-b from-[#EBFBEE] to-[#C3F3C8] border-2 border-[#FFFFFF] flex items-center justify-center shadow-inner">
+                                    <svg class="w-32 h-32" viewBox="0 0 140 140" fill="none">
+                                        <circle cx="70" cy="70" r="56" fill="#FFFFFF" opacity="0.75"/>
+                                        <!-- 軟陶綠葉 -->
+                                        <path d="M40 94 C40 54 74 34 106 36 C108 68 88 102 48 102 C44 102 40 98 40 94 Z" fill="#6CC04A" stroke="#FFFFFF" stroke-width="5"/>
+                                        <path d="M46 96 C62 78 78 62 96 46" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+                                        <circle cx="34" cy="46" r="5" fill="#FFD43B"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-[25px] font-black text-[#4E342E] leading-tight">低碳運輸守護地球</h3>
+                                    <p class="text-[14.5px] font-black text-[#2F9E44] mt-1.5 bg-[#D3F9D8] px-3.5 py-1 rounded-full inline-block">點擊翻牌查看內涵 ↻</p>
+                                </div>
+                            </div>
+                            <div class="flip-face flip-back rounded-[30px] p-6 flex flex-col items-center justify-between text-center bg-gradient-to-b from-[#74D647] to-[#4CA626] text-white border-[4px] border-white shadow-xl">
+                                <span class="bg-white/25 text-white font-black text-[15px] px-4 py-1.5 rounded-full border border-white/50">🌱 永續性 Sustainability</span>
+                                <p class="text-[23px] font-black leading-relaxed drop-shadow-sm">
+                                    推動低碳鐵道運輸，減少環境負擔。
+                                </p>
+                                <span class="text-sm font-black bg-white text-[#2B8A3E] px-4 py-1.5 rounded-full shadow">✓ 已完成探索</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部學習認證橫幅 -->
+                <div id="s3-footer-banner" class="story-card rounded-3xl px-6 py-2.5 flex items-center justify-between h-[78px]">
+                    <div class="flex items-center gap-3.5">
+                        <span id="s3-badge-icon" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#FFD43B] to-[#F59F00] text-white flex items-center justify-center text-2xl font-black border-[3px] border-white shadow flex-shrink-0">
+                            🔍
+                        </span>
+                        <div>
+                            <h4 id="s3-banner-title" class="font-black text-[#4E342E] text-lg leading-snug">
+                                探究任務：請翻開上方全部 4 張 SDG 11.2 指標卡片（已探索 <span id="pillar-count" class="text-[#E8590C]">0</span> / 4）
+                            </h4>
+                            <p id="s3-banner-desc" class="text-[15px] font-bold text-[#7A5643]">
+                                認識如何從太魯閣號事件出發，打造讓每個人都能安心抵達的永續運輸系統。
+                            </p>
+                        </div>
+                    </div>
+                    <div id="s3-cert-tag" class="hidden floating-pill bg-gradient-to-b from-[#FF9824] to-[#F76B08] text-white font-black px-5 py-2 rounded-full text-[15px] whitespace-nowrap">
+                        🏅 SDG 11.2 永續交通守護者認證完成！
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- ==================== 底部上下關切換列 (高度 68px) ==================== -->
+        <footer class="relative z-20 h-[68px] px-10 flex items-center justify-between flex-shrink-0">
+            <button onclick="prevStage()" id="btn-prev" class="clay-btn px-7 py-2.5 rounded-full bg-[#FFFDF8] hover:bg-[#FFF3DC] text-[#54351F] font-black text-base disabled:opacity-45 disabled:pointer-events-none">
+                ← 上一關
+            </button>
+
+            <div class="flex items-center gap-2.5 bg-white/80 px-4 py-2 rounded-full border-2 border-white shadow-sm">
+                <span id="dot-1" class="w-3 h-3 rounded-full bg-[#FF851B] transition-all"></span>
+                <span id="dot-2" class="w-3 h-3 rounded-full bg-[#DEC4A8] transition-all"></span>
+                <span id="dot-3" class="w-3 h-3 rounded-full bg-[#DEC4A8] transition-all"></span>
+            </div>
+
+            <button onclick="nextStage()" id="btn-next" class="clay-btn px-8 py-2.5 rounded-full bg-gradient-to-b from-[#FF9824] to-[#F76B08] text-white font-black text-base">
+                下一關 ➔
+            </button>
+        </footer>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1366 x 768 等比縮放適應視窗
+        // =========================================================================
+        function fitStageToViewport() {
+            const canvas = document.getElementById('stage-canvas');
+            const scaleX = window.innerWidth / 1366;
+            const scaleY = window.innerHeight / 768;
+            const scale = Math.min(scaleX, scaleY);
+            canvas.style.transform = `scale(${scale})`;
+        }
+
+        window.addEventListener('resize', fitStageToViewport);
+
+        // =========================================================================
+        // 全域狀態
+        // =========================================================================
+        const appState = {
+            currentStage: 1,
+            upgraded: [false, false, false, false],
+            flippedPillars: new Set()
+        };
+
+        // =========================================================================
+        // 關卡切換控制
+        // =========================================================================
+        function switchStage(num) {
+            appState.currentStage = num;
+
+            document.querySelectorAll('.stage-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`stage-${num}`).classList.remove('hidden');
+
+            for (let i = 1; i <= 3; i++) {
+                const tab = document.getElementById(`tab-${i}`);
+                const dot = document.getElementById(`dot-${i}`);
+                if (i === num) {
+                    tab.className = 'clay-btn px-3.5 py-1.5 rounded-full text-[15px] font-black bg-gradient-to-b from-[#FF9824] to-[#F76B08] text-white whitespace-nowrap';
+                    dot.className = 'w-7 h-3 rounded-full bg-[#FF851B] transition-all';
+                } else {
+                    tab.className = 'px-3.5 py-1.5 rounded-full text-[15px] font-black border-2 border-white bg-[#FFFDF8] text-[#6D4C3D] hover:bg-[#FFF0D6] shadow-sm transition whitespace-nowrap';
+                    dot.className = 'w-3 h-3 rounded-full bg-[#DEC4A8] transition-all';
+                }
+            }
+
+            document.getElementById('stage-indicator').textContent = `第 ${num} / 3 關`;
+            document.getElementById('btn-prev').disabled = (num === 1);
+
+            const nextBtn = document.getElementById('btn-next');
+            if (num === 3) {
+                nextBtn.textContent = '↺ 重新複習';
+                nextBtn.onclick = () => switchStage(1);
+            } else {
+                nextBtn.textContent = '下一關 ➔';
+                nextBtn.onclick = nextStage;
+            }
+        }
+
+        function prevStage() {
+            if (appState.currentStage > 1) switchStage(appState.currentStage - 1);
+        }
+
+        function nextStage() {
+            if (appState.currentStage < 3) switchStage(appState.currentStage + 1);
+        }
+
+        // =========================================================================
+        // STAGE 01: 3D 軟陶繪本風插畫與事件還原互動卡片
+        // =========================================================================
+        const s1Steps = [
+            {
+                badge: '步驟 1 / 3｜事件背景',
+                badgeColor: 'bg-gradient-to-b from-[#FFB02E] to-[#F5820D] text-white',
+                title: '清明連假返鄉出遊',
+                desc: '清明連假，旅客搭車自樹林前往臺東。',
+                activeStyle: 'ring-4 ring-[#FFB02E] scale-[1.02]',
+                svg: `
+                    <svg class="w-full h-full max-h-[260px]" viewBox="0 0 540 240" fill="none">
+                        <defs>
+                            <linearGradient id="s1Sky1" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#A5D8FF"/>
+                                <stop offset="100%" stop-color="#FFF9DB"/>
+                            </linearGradient>
+                            <radialGradient id="s1Blossom" cx="35%" cy="30%" r="70%">
+                                <stop offset="0%" stop-color="#FFD6E7"/>
+                                <stop offset="65%" stop-color="#FF8EC7"/>
+                                <stop offset="100%" stop-color="#E64980"/>
+                            </radialGradient>
+                            <linearGradient id="s1TrainBody" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#FFFFFF"/>
+                                <stop offset="100%" stop-color="#F1F3F5"/>
+                            </linearGradient>
+                            <filter id="s1Shadow" x="-10%" y="-10%" width="120%" height="125%">
+                                <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#8B5A2B" flood-opacity="0.18"/>
+                            </filter>
+                        </defs>
+                        <rect width="540" height="240" rx="18" fill="url(#s1Sky1)"/>
+                        <!-- 微笑軟陶太陽 -->
+                        <circle cx="72" cy="52" r="26" fill="#FFD43B" stroke="#FFFFFF" stroke-width="3"/>
+                        <circle cx="66" cy="50" r="2.2" fill="#54351F"/>
+                        <circle cx="78" cy="50" r="2.2" fill="#54351F"/>
+                        <path d="M69 54 Q72 57 75 54" stroke="#54351F" stroke-width="2" stroke-linecap="round"/>
+
+                        <!-- 軟陶櫻花樹 (呼應封面圖左側粉紅櫻花樹) -->
+                        <g filter="url(#s1Shadow)">
+                            <rect x="466" y="96" width="14" height="76" rx="7" fill="#9C6644"/>
+                            <circle cx="472" cy="68" r="36" fill="url(#s1Blossom)"/>
+                            <circle cx="445" cy="90" r="25" fill="url(#s1Blossom)"/>
+                            <circle cx="496" cy="92" r="24" fill="url(#s1Blossom)"/>
+                        </g>
+
+                        <!-- 月台標示牌 -->
+                        <g filter="url(#s1Shadow)">
+                            <rect x="44" y="96" width="126" height="34" rx="14" fill="#4BA3F2" stroke="#FFFFFF" stroke-width="3"/>
+                            <text x="107" y="118" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="900">清明連假 🌸</text>
+                        </g>
+
+                        <!-- 月台石板地面 -->
+                        <rect x="0" y="170" width="540" height="70" fill="#E6D7C8"/>
+                        <line x1="0" y1="172" x2="540" y2="172" stroke="#FFD43B" stroke-width="6" stroke-dasharray="14 8"/>
+
+                        <!-- 3D 軟陶太魯閣號列車 -->
+                        <g transform="translate(178, 86)" filter="url(#s1Shadow)">
+                            <rect x="0" y="8" width="246" height="76" rx="26" fill="url(#s1TrainBody)" stroke="#FFFFFF" stroke-width="4"/>
+                            <rect x="18" y="24" width="210" height="22" rx="10" fill="#334155"/>
+                            <!-- 橘色流線彩繪 -->
+                            <path d="M4 56 H242 V66 H4 Z" fill="#FF851B"/>
+                            <!-- 可愛微笑車頭表情 -->
+                            <circle cx="24" cy="72" r="5" fill="#FFD43B"/>
+                            <circle cx="44" cy="72" r="5" fill="#FFD43B"/>
+                            <path d="M30 73 Q34 77 38 73" stroke="#54351F" stroke-width="2.2" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- 可愛 Q 版軟陶旅客 (還原封面圖人物比例與圓潤腮紅) -->
+                        <g filter="url(#s1Shadow)">
+                            <!-- 小男孩 -->
+                            <path d="M62 184 C62 158 102 158 102 184 Z" fill="#4BA3F2" stroke="#FFFFFF" stroke-width="2.5"/>
+                            <circle cx="82" cy="142" r="16" fill="#FFDEC2" stroke="#FFFFFF" stroke-width="2"/>
+                            <path d="M66 138 C68 124 96 124 98 138 Z" fill="#FFD43B"/>
+                            <circle cx="77" cy="143" r="2" fill="#54351F"/>
+                            <circle cx="87" cy="143" r="2" fill="#54351F"/>
+                            <ellipse cx="73" cy="146" rx="3" ry="1.8" fill="#FF8787"/>
+                            <ellipse cx="91" cy="146" rx="3" ry="1.8" fill="#FF8787"/>
+
+                            <!-- 小女孩 -->
+                            <path d="M108 184 C108 162 142 162 142 184 Z" fill="#FF789E" stroke="#FFFFFF" stroke-width="2.5"/>
+                            <circle cx="125" cy="148" r="14" fill="#FFDEC2" stroke="#FFFFFF" stroke-width="2"/>
+                            <circle cx="111" cy="144" r="6" fill="#6D4C3D"/>
+                            <circle cx="139" cy="144" r="6" fill="#6D4C3D"/>
+                            <circle cx="121" cy="149" r="1.8" fill="#54351F"/>
+                            <circle cx="129" cy="149" r="1.8" fill="#54351F"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                badge: '步驟 2 / 3｜事故經過',
+                badgeColor: 'bg-gradient-to-b from-[#A97DF5] to-[#845EF7] text-white',
+                title: '工程車滑落侵入軌道',
+                desc: '邊坡工程車滑落軌道，列車煞車不及撞擊出軌。',
+                activeStyle: 'ring-4 ring-[#A97DF5] scale-[1.02]',
+                svg: `
+                    <svg class="w-full h-full max-h-[260px]" viewBox="0 0 540 240" fill="none">
+                        <defs>
+                            <linearGradient id="s1Sky2" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#E5DBFF"/>
+                                <stop offset="100%" stop-color="#FFF5F5"/>
+                            </linearGradient>
+                            <radialGradient id="s1Hill" cx="30%" cy="20%" r="80%">
+                                <stop offset="0%" stop-color="#A9E34B"/>
+                                <stop offset="100%" stop-color="#5EA629"/>
+                            </radialGradient>
+                            <filter id="s1Shadow2" x="-10%" y="-10%" width="120%" height="125%">
+                                <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#5F3DC4" flood-opacity="0.18"/>
+                            </filter>
+                        </defs>
+                        <rect width="540" height="240" rx="18" fill="url(#s1Sky2)"/>
+                        <!-- 軟陶山坡 -->
+                        <path d="M-10 25 Q120 80 235 194 L-10 194 Z" fill="url(#s1Hill)"/>
+                        <path d="M-10 75 Q95 120 190 194 L-10 194 Z" fill="#D9A066" opacity="0.55"/>
+
+                        <!-- 3D 軟陶清水隧道 -->
+                        <g filter="url(#s1Shadow2)">
+                            <path d="M292 194 V94 C292 48 424 48 424 94 V194 Z" fill="#ADB5BD" stroke="#FFFFFF" stroke-width="4"/>
+                            <path d="M314 194 V104 C314 70 402 70 402 104 V194 Z" fill="#343A40"/>
+                            <rect x="312" y="42" width="92" height="26" rx="13" fill="#FFFDF8" stroke="#F4DEC0" stroke-width="3"/>
+                            <text x="358" y="60" text-anchor="middle" fill="#54351F" font-size="13" font-weight="900">清水隧道</text>
+                        </g>
+
+                        <!-- 滑落軟陶工程車 -->
+                        <g transform="translate(86, 84) rotate(32)" filter="url(#s1Shadow2)">
+                            <rect x="0" y="14" width="56" height="30" rx="8" fill="#FFD43B" stroke="#FFFFFF" stroke-width="3"/>
+                            <rect x="54" y="6" width="30" height="38" rx="8" fill="#FF851B" stroke="#FFFFFF" stroke-width="3"/>
+                            <circle cx="18" cy="46" r="8" fill="#495057" stroke="#FFFFFF" stroke-width="2"/>
+                            <circle cx="68" cy="46" r="8" fill="#495057" stroke="#FFFFFF" stroke-width="2"/>
+                        </g>
+
+                        <!-- 軟陶圓角警示標誌 -->
+                        <g filter="url(#s1Shadow2)">
+                            <rect x="202" y="34" width="46" height="46" rx="14" fill="#FFF3BF" stroke="#FF6B6B" stroke-width="4"/>
+                            <text x="225" y="66" text-anchor="middle" fill="#E03131" font-weight="900" font-size="26">!</text>
+                        </g>
+
+                        <!-- 軌道 -->
+                        <rect x="0" y="194" width="540" height="46" fill="#D8C9BC"/>
+                        <line x1="0" y1="197" x2="540" y2="197" stroke="#7A685B" stroke-width="6"/>
+                    </svg>
+                `
+            },
+            {
+                badge: '步驟 3 / 3｜造成影響',
+                badgeColor: 'bg-gradient-to-b from-[#FF758F] to-[#F03E3E] text-white',
+                title: '喚起社會對鐵道安全的重視',
+                desc: '社會重新檢視鐵道、工程與通報安全。',
+                activeStyle: 'ring-4 ring-[#FF758F] scale-[1.02]',
+                svg: `
+                    <svg class="w-full h-full max-h-[260px]" viewBox="0 0 540 240" fill="none">
+                        <defs>
+                            <linearGradient id="s1Sky3" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#FFE3E8"/>
+                                <stop offset="100%" stop-color="#FFFDF7"/>
+                            </linearGradient>
+                            <filter id="s1Shadow3" x="-10%" y="-10%" width="120%" height="125%">
+                                <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#A61E4D" flood-opacity="0.16"/>
+                            </filter>
+                        </defs>
+                        <rect width="540" height="240" rx="18" fill="url(#s1Sky3)"/>
+
+                        <!-- 3D 軟陶救護車 -->
+                        <g transform="translate(274, 62)" filter="url(#s1Shadow3)">
+                            <rect x="0" y="16" width="148" height="84" rx="22" fill="#FFFFFF" stroke="#FF8787" stroke-width="3.5"/>
+                            <rect x="98" y="30" width="36" height="28" rx="8" fill="#A5D8FF"/>
+                            <path d="M44 40 V70 M29 55 H59" stroke="#FF6B6B" stroke-width="9" stroke-linecap="round"/>
+                            <rect x="52" y="2" width="28" height="14" rx="7" fill="#FF6B6B" stroke="#FFFFFF" stroke-width="2"/>
+                            <circle cx="34" cy="102" r="14" fill="#495057" stroke="#FFFFFF" stroke-width="3"/>
+                            <circle cx="114" cy="102" r="14" fill="#495057" stroke="#FFFFFF" stroke-width="3"/>
+                        </g>
+
+                        <!-- 3D 軟陶愛心守護徽章 -->
+                        <g transform="translate(92, 54)" filter="url(#s1Shadow3)">
+                            <circle cx="62" cy="62" r="54" fill="#FFFDF8" stroke="#FF8787" stroke-width="5"/>
+                            <path d="M62 88 C62 88 28 66 28 46 C28 34 38 27 48 27 C54 27 59 30 62 35 C65 30 70 27 76 27 C86 27 96 34 96 46 C96 66 62 88 62 88 Z" fill="#FF6B81"/>
+                        </g>
+
+                        <rect x="0" y="184" width="540" height="56" fill="#C3F3C8"/>
+                        <text x="270" y="218" text-anchor="middle" fill="#2B8A3E" font-size="16" font-weight="900">從真實事件出發，守護每一趟平安旅程</text>
+                    </svg>
+                `
+            }
+        ];
+
+        function selectS1Step(idx) {
+            const data = s1Steps[idx];
+            const badge = document.getElementById('s1-step-badge');
+            badge.className = `floating-pill inline-block px-4 py-1.5 rounded-full text-base font-black ${data.badgeColor}`;
+            badge.textContent = data.badge;
+            document.getElementById('s1-step-title').textContent = data.title;
+            document.getElementById('s1-step-desc').textContent = data.desc;
+            document.getElementById('s1-scene-box').innerHTML = data.svg;
+
+            for (let i = 0; i < 3; i++) {
+                const card = document.getElementById(`s1-card-${i}`);
+                if (i === idx) {
+                    card.className = `story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 transition transform ${s1Steps[i].activeStyle}`;
+                } else {
+                    card.className = 'story-card rounded-3xl px-4 py-3 text-left flex items-center gap-3.5 opacity-80 hover:opacity-100 transition';
+                }
+            }
+        }
+
+        // =========================================================================
+        // STAGE 02: 瑞士乳酪模型 & 安全升級切換
+        // =========================================================================
+        const layerCopy = [
+            {
+                vuln: '工程車未依規停放，且缺乏異物偵測。',
+                safe: '導入 AI 風險分析、落石偵測與即時預警系統。'
+            },
+            {
+                vuln: '邊坡防護不足，無法阻止車輛滑落。',
+                safe: '加強邊坡防護圍籬與全天候監控設備。'
+            },
+            {
+                vuln: '施工監督與風險控管未落實。',
+                safe: '嚴格執行施工規範、現場監督與風險評估。'
+            },
+            {
+                vuln: '現場通報延遲，列車無法及時煞停。',
+                safe: '建立快速通報流程，讓相關單位即時應變。'
+            }
+        ];
+
+        function toggleLayer(idx) {
+            appState.upgraded[idx] = !appState.upgraded[idx];
+            renderStage2();
+            testCheeseBeam();
+        }
+
+        function toggleAllUpgrades() {
+            const allUpgraded = appState.upgraded.every(v => v === true);
+            const targetState = !allUpgraded;
+            appState.upgraded = [targetState, targetState, targetState, targetState];
+            renderStage2();
+            testCheeseBeam();
+        }
+
+        function renderStage2() {
+            const allUpgraded = appState.upgraded.every(v => v === true);
+            const toggleAllBtn = document.getElementById('btn-toggle-all');
+            toggleAllBtn.textContent = allUpgraded ? '↺ 重置為過去漏洞' : '⚡ 一鍵全部升級';
+            toggleAllBtn.className = allUpgraded
+                ? 'clay-btn px-3.5 py-2 rounded-full bg-gradient-to-b from-[#868E96] to-[#495057] text-white font-black text-[15px] whitespace-nowrap'
+                : 'clay-btn px-3.5 py-2 rounded-full bg-gradient-to-b from-[#74D647] to-[#4CA626] text-white font-black text-[15px] whitespace-nowrap';
+
+            for (let i = 0; i < 4; i++) {
+                const isSafe = appState.upgraded[i];
+                const holeEl = document.getElementById(`c-hole-${i}`);
+                const shieldEl = document.getElementById(`c-shield-${i}`);
+                const cardEl = document.getElementById(`lcard-${i}`);
+                const badgeEl = document.getElementById(`lbadge-${i}`);
+                const textEl = document.getElementById(`ltext-${i}`);
+                const btnEl = document.getElementById(`lbtn-${i}`);
+
+                if (isSafe) {
+                    holeEl.classList.add('hidden');
+                    shieldEl.classList.remove('hidden');
+                    cardEl.className = 'story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between ring-4 ring-[#74D647] hover:scale-[1.02] transition';
+                    badgeEl.textContent = '🛡️ 改善對策';
+                    badgeEl.className = 'floating-pill inline-flex items-center gap-1.5 px-4 py-1 rounded-full text-sm font-black bg-gradient-to-b from-[#74D647] to-[#4CA626] text-white';
+                    textEl.textContent = layerCopy[i].safe;
+                    btnEl.textContent = '✓ 已升級防護（點擊切換）';
+                    btnEl.className = 'w-full py-2 rounded-full text-center text-[14.5px] font-black bg-[#4CA626] text-white shadow-sm';
+                } else {
+                    holeEl.classList.remove('hidden');
+                    shieldEl.classList.add('hidden');
+                    cardEl.className = 'story-card relative rounded-[26px] px-4 pt-6 pb-3.5 cursor-pointer flex flex-col justify-between hover:scale-[1.02] transition';
+                    badgeEl.textContent = '⚠️ 過去漏洞';
+                    badgeEl.className = 'floating-pill inline-flex items-center gap-1.5 px-4 py-1 rounded-full text-sm font-black bg-gradient-to-b from-[#FF7575] to-[#E03131] text-white';
+                    textEl.textContent = layerCopy[i].vuln;
+                    btnEl.textContent = '點擊升級為安全防護 ➔';
+                    btnEl.className = 'w-full py-2 rounded-full text-center text-[14.5px] font-black bg-[#FFF0F0] text-[#C92A2A] border-2 border-[#FFC9C9]';
+                }
+            }
+        }
+
+        function testCheeseBeam() {
+            const beamLayer = document.getElementById('beam-layer');
+            const trainLabel = document.getElementById('train-status-label');
+            const sliceCenters = [285, 475, 665, 855];
+            const beamY = 110;
+
+            const blockIdx = appState.upgraded.findIndex(isSafe => isSafe === true);
+
+            if (blockIdx === -1) {
+                beamLayer.innerHTML = `
+                    <line x1="184" y1="${beamY}" x2="998" y2="${beamY}" stroke="#FF6B6B" stroke-width="11" stroke-linecap="round" class="beam-anim"/>
+                    <polygon points="1002,${beamY} 982,${beamY-14} 982,${beamY+14}" fill="#E03131"/>
+                    <circle cx="1002" cy="${beamY}" r="24" fill="#FF6B6B" opacity="0.35" class="animate-ping"/>
+                `;
+                trainLabel.textContent = '💥 風險穿透！釀成事故';
+                trainLabel.setAttribute('fill', '#E03131');
+            } else {
+                const stopX = sliceCenters[blockIdx] - 28;
+                beamLayer.innerHTML = `
+                    <line x1="184" y1="${beamY}" x2="${stopX}" y2="${beamY}" stroke="#FF922B" stroke-width="9" stroke-linecap="round" class="beam-anim"/>
+                    <circle cx="${stopX}" cy="${beamY}" r="16" fill="#4CA626" stroke="#FFFFFF" stroke-width="3.5"/>
+                    <rect x="${stopX - 60}" y="${beamY - 48}" width="120" height="26" rx="13" fill="#EBFBEE" stroke="#4CA626" stroke-width="2"/>
+                    <text x="${stopX}" y="${beamY - 30}" text-anchor="middle" fill="#2B8A3E" font-weight="900" font-size="14.5">🛡️ 成功阻擋！</text>
+                `;
+                trainLabel.textContent = '✅ 列車安全受保護';
+                trainLabel.setAttribute('fill', '#2B8A3E');
+            }
+        }
+
+        // =========================================================================
+        // STAGE 03: SDG 11.2 翻牌互動
+        // =========================================================================
+        function flipPillarCard(idx) {
+            const inner = document.getElementById(`flip-inner-${idx}`);
+            inner.classList.toggle('is-flipped');
+
+            appState.flippedPillars.add(idx);
+            const count = appState.flippedPillars.size;
+            document.getElementById('pillar-count').textContent = count;
+
+            if (count === 4) {
+                const banner = document.getElementById('s3-footer-banner');
+                banner.className = 'story-card rounded-3xl px-6 py-2.5 flex items-center justify-between ring-4 ring-[#74D647] h-[78px]';
+                document.getElementById('s3-badge-icon').textContent = '🎉';
+                document.getElementById('s3-badge-icon').className = 'w-12 h-12 rounded-full bg-gradient-to-b from-[#74D647] to-[#4CA626] text-white flex items-center justify-center text-2xl font-black border-[3px] border-white shadow flex-shrink-0';
+                document.getElementById('s3-banner-title').textContent = '恭喜完成全部探索！打造安全、可負擔、可及且永續的大眾運輸系統';
+                document.getElementById('s3-cert-tag').classList.remove('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 全部重置
+        // =========================================================================
+        function resetAll() {
+            appState.upgraded = [false, false, false, false];
+            appState.flippedPillars.clear();
+
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`flip-inner-${i}`).classList.remove('is-flipped');
+            }
+
+            document.getElementById('s3-footer-banner').className = 'story-card rounded-3xl px-6 py-2.5 flex items-center justify-between h-[78px]';
+            document.getElementById('s3-badge-icon').textContent = '🔍';
+            document.getElementById('s3-badge-icon').className = 'w-12 h-12 rounded-full bg-gradient-to-b from-[#FFD43B] to-[#F59F00] text-white flex items-center justify-center text-2xl font-black border-[3px] border-white shadow flex-shrink-0';
+            document.getElementById('s3-banner-title').innerHTML = '探究任務：請翻開上方全部 4 張 SDG 11.2 指標卡片（已探索 <span id="pillar-count" class="text-[#E8590C]">0</span> / 4）';
+            document.getElementById('s3-cert-tag').classList.add('hidden');
+
+            renderStage2();
+            document.getElementById('beam-layer').innerHTML = '';
+            document.getElementById('train-status-label').textContent = '⚠️ 處於高風險狀態';
+            document.getElementById('train-status-label').setAttribute('fill', '#E03131');
+
+            selectS1Step(0);
+            switchStage(1);
+        }
+
+        // 初始化
+        window.onload = function() {
+            fitStageToViewport();
+            selectS1Step(0);
+            renderStage2();
+            switchStage(1);
+        };
+    </script>
+</body>
+</html>
